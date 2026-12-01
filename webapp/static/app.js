@@ -178,16 +178,18 @@ function downloadCsv() {
 
 function parseCsv(text) {
   const M = state.opts.measurements.map((m) => m.id), F = state.opts.frequencies_hz;
-  const lines = text.trim().split(/\r?\n/), head = lines[0].split(",").map((s) => s.trim().toLowerCase());
+  const cells = (ln) => ln.split(",").map((c) => c.trim().replace(/^"(.*)"$/, "$1").trim());
+  const lines = text.trim().split(/\r?\n/), head = cells(lines[0]).map((c) => c.toLowerCase());
   const col = (n) => { const k = head.indexOf(n); if (k < 0) throw new Error(`CSV is missing column "${n}"`); return k; };
   const [cs, cf, cm, cr, ci] = ["side", "frequency_hz", "measurement_id", "z_re_ohm", "z_im_ohm"].map(col);
   const out = { left: F.map(() => M.map(() => null)), right: F.map(() => M.map(() => null)) };
   lines.slice(1).forEach((ln) => {
-    const v = ln.split(","), side = v[cs].trim().toLowerCase(), i = F.findIndex((f) => Math.abs(f - +v[cf]) < 1), j = M.indexOf(v[cm].trim());
-    if (out[side] && i >= 0 && j >= 0) out[side][i][j] = [+v[cr], +v[ci]];
+    const v = cells(ln), side = (v[cs] ?? "").toLowerCase(), i = F.findIndex((f) => Math.abs(f - +v[cf]) < 1), j = M.indexOf(v[cm]);
+    const num = (x) => (x === undefined || x === "" ? NaN : +x), re = num(v[cr]), im = num(v[ci]);
+    if (out[side] && i >= 0 && j >= 0 && Number.isFinite(re) && Number.isFinite(im)) out[side][i][j] = [re, im];
   });
   const missing = ["left", "right"].reduce((n, s) => n + out[s].flat().filter((x) => x === null).length, 0);
-  if (missing) throw new Error(`CSV is missing ${missing} of 98 readings (need 7 frequencies × 7 measurements per side)`);
+  if (missing) throw new Error(`CSV is missing or has blank/invalid values for ${missing} of 98 readings (need 7 frequencies × 7 measurements per side)`);
   return out;
 }
 
