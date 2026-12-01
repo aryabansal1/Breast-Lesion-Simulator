@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Breast Lesion Simulator demo</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1>Breast Lesion Simulator</h1>
+  <p>Build a breast, add (or remove) a lesion, simulate the 4-electrode bioimpedance readings, then ask the neural network whether it flags a lesion.</p>
+</header>
+
+<main>
+<section class="card" id="step1">
+  <h2><span class="num">1</span> Compose the breast</h2>
+  <div class="label">Breast composition</div>
+  <div id="comps" class="tiles"></div>
+
+  <div class="toggle-row">
+    <label class="switch"><input type="checkbox" id="lesionOn" checked><span class="slider"></span></label>
+    <span class="toggle-label" id="lesionLabel">Lesion present</span>
+  </div>
+
+  <div id="lesionOpts" class="grid2">
+    <div>
+      <div class="label">Where is it? <span class="hint">click the breast (or focus it and use arrow keys)</span></div>
+      <svg id="breast" viewBox="-120 -120 240 240" width="240" height="240"></svg>
+      <div class="hint center" id="posText"></div>
+    </div>
+    <div class="fields">
+      <label>Shape / size<select id="shape"></select></label>
+      <label id="diamRow" class="hidden">Diameter: <b id="diamVal">10</b> mm<input type="range" id="diam" min="4" max="24" step="1" value="10"></label>
+      <label>Tissue type<select id="material"></select></label>
+      <label>Depth below skin: <b id="depthVal">10</b> mm<input type="range" id="depth" min="6" max="24" step="2" value="10"></label>
+      <div class="depthbar"><div id="depthDot"></div><span>skin</span><span>chest wall</span></div>
+    </div>
+  </div>
+  <div class="run-row">
+    <span id="modeBadge" class="badge"></span>
+    <button id="runBtn" class="primary">Run simulator</button>
+  </div>
+  <div id="progress" class="hidden"><div class="bar"><div id="progFill"></div></div><span id="progText"></span></div>
+  <div id="simError" class="error hidden"></div>
+</section>
+
+<section class="card hidden" id="step2">
+  <h2><span class="num">2</span> Simulator readings</h2>
+  <div class="kpis">
+    <div class="kpi"><div class="kv" id="kMax">-</div><div class="kl">largest change in a reading<br>(lesion vs. no lesion)</div></div>
+    <div class="kpi"><div class="kv" id="kOhm">-</div><div class="kl">largest change in ohms</div></div>
+    <div class="kpi"><div class="kv" id="kSrc">-</div><div class="kl" id="kSrcL">source</div></div>
+  </div>
+  <div class="grid2">
+    <div class="chartbox">
+      <div class="chart-title">% change per measurement at <select id="freqSel"></select></div>
+      <canvas id="barChart" height="230"></canvas>
+    </div>
+    <div class="chartbox">
+      <div class="chart-title">|Z| vs. frequency for <select id="measSel"></select></div>
+      <canvas id="lineChart" height="230"></canvas>
+    </div>
+  </div>
+  <details><summary>All 49 readings (7 frequencies x 7 measurements)</summary><div id="table"></div></details>
+  <button id="dlBtn" class="ghost">Download readings CSV</button>
+</section>
+
+<section class="card" id="step3">
+  <h2><span class="num">3</span> Lesion detector (neural network)</h2>
+  <p class="sub">The network compares the two breasts. It sees log(Z<sub>left</sub> / Z<sub>right</sub>) for all 49 readings and outputs the probability that one breast has a lesion.</p>
+  <div class="grid2">
+    <div class="fields">
+      <div class="src-opt"><input type="radio" name="src" id="srcSim" value="sim" checked><label for="srcSim"><b>Use my simulation</b><br><span class="hint">Left = the breast above. Right = the same breast with no lesion.</span></label></div>
+      <div class="src-opt"><input type="radio" name="src" id="srcCsv" value="csv"><label for="srcCsv"><b>Upload readings (CSV)</b><br><span class="hint">columns: side (left/right), frequency_hz, measurement_id, z_re_ohm, z_im_ohm</span></label></div>
+      <input type="file" id="csvFile" accept=".csv" class="hidden">
+      <div id="csvStatus" class="hint"></div>
+      <div class="toggle-row">
+        <label class="switch"><input type="checkbox" id="noiseOn" checked><span class="slider"></span></label>
+        <span class="toggle-label">Add realistic device noise <span class="hint">(electrode placement, contact drift, left/right differences)</span></span>
+      </div>
+      <button id="detBtn" class="primary">Run detector</button>
+      <div id="detError" class="error hidden"></div>
+    </div>
+    <div id="verdictBox" class="verdict empty">
+      <svg viewBox="0 0 200 120" width="260"><path d="M20 105 A80 80 0 0 1 180 105" class="g-bg"/><path id="gArc" d="M20 105 A80 80 0 0 1 180 105" class="g-fg"/><text x="100" y="92" id="gText" class="g-text">?</text><text x="100" y="114" class="g-sub">probability of lesion</text></svg>
+      <div id="verdict" class="verdict-text">Run the detector</div>
+      <div id="members" class="hint"></div>
+    </div>
+  </div>
+  <div id="heatWrap" class="hidden">
+    <div class="chart-title">Where the two breasts differ <span class="hint">(difference / typical healthy spread; darker = bigger)</span></div>
+    <div id="heat"></div>
+  </div>
+</section>
+<footer>Simulation only: 4 VICTRE virtual breasts, 4-electrode finite-element model (electrodes at 12, 3, 6 and 9 o'clock), assumed noise levels. Not a medical device and not clinical performance.</footer>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>
