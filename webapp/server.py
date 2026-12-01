@@ -102,7 +102,10 @@ def lookup(req):
     """Precomputed (lesion, baseline) Z from the dataset if the request is on the sweep grid, else None."""
     r = RECORDS[RECORDS.composition == req.composition]
     if not req.lesion:
-        b = r[~r.lesion_present.astype(str).str.lower().eq("true")].iloc[0]
+        base = r[~r.lesion_present.astype(str).str.lower().eq("true")]
+        same = base[(base.lesion_shape_id == req.shape) & np.isclose(base.lesion_clock_hour, req.clock_hour)
+                    & np.isclose(base.lesion_depth_mm, req.depth_mm)]
+        b = (same if not same.empty else base).iloc[0]  # same mesh as the lesion case when on the grid
         z = Z_ALL[REC_IDX[b.record_id]]
         return z, z, b.record_id
     if (req.shape == "custom_sphere" or not any(np.isclose(req.clock_hour, GRID_CLOCK))
