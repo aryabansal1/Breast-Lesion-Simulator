@@ -60,3 +60,4 @@ th, td { border-bottom:1px solid #EEE; padding:4px 6px; text-align:right; } th {
 .heat .h { background:none; color:var(--mut); font-weight:600; }
 footer { color:var(--mut); font-size:12px; text-align:center; padding:10px 0 30px; }
 @media (max-width:850px) { .grid2, #lesionOpts, .tiles { grid-template-columns:1fr; } }
+.tile:focus-visible, #breast:focus-visible { outline:3px solid var(--p2); outline-offset:3px; border-radius:12px; }

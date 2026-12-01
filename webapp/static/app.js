@@ -30,7 +30,9 @@ function buildTiles() {
     glandDots(svg, COMP_DOTS[k], 36, 7 + i);
     t.appendChild(svg);
     t.insertAdjacentHTML("beforeend", `<div>${label}</div>`);
+    t.tabIndex = 0; t.setAttribute("role", "button");
     t.onclick = () => { state.comp = k; document.querySelectorAll(".tile").forEach((x) => x.classList.remove("sel")); t.classList.add("sel"); drawBreast(); };
+    t.onkeydown = (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); t.click(); } };
     box.appendChild(t);
   });
 }
@@ -247,6 +249,14 @@ async function init() {
     const p = pt.matrixTransform($("breast").getScreenCTM().inverse());
     let h = Math.round(((Math.atan2(p.x, -p.y) / (2 * Math.PI) * 12 + 12) % 12) * 2) / 2;
     state.clock = h === 0 ? 12 : h; drawBreast();
+  };
+  $("breast").setAttribute("tabindex", "0");
+  $("breast").setAttribute("aria-label", "Lesion position: use the left/right arrow keys to move it around the clock");
+  $("breast").onkeydown = (ev) => {
+    const d = { ArrowRight: 0.5, ArrowUp: 0.5, ArrowLeft: -0.5, ArrowDown: -0.5 }[ev.key];
+    if (d === undefined) return;
+    ev.preventDefault();
+    const h = (state.clock + d + 12) % 12; state.clock = h === 0 ? 12 : h; drawBreast();
   };
   $("lesionOn").onchange = () => { $("lesionOpts").classList.toggle("hidden", !$("lesionOn").checked); $("lesionLabel").textContent = $("lesionOn").checked ? "Lesion present" : "No lesion"; drawBreast(); };
   $("shape").onchange = () => { $("diamRow").classList.toggle("hidden", $("shape").value !== "custom_sphere"); drawBreast(); };
