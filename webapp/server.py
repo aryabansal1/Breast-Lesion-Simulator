@@ -181,6 +181,8 @@ def simulate(req: SimRequest):
         zp, zb, rid = hit
         return dict(status="done", result=dict(source="precomputed", record_id=rid, Z=to_pairs(zp),
                                                Z_baseline=to_pairs(zb), seconds=0))
+    if any(j["status"] == "running" for j in JOBS.values()):
+        raise HTTPException(429, "A live simulation is already running; wait for it to finish.")
     job_id = uuid.uuid4().hex[:10]
     JOBS[job_id] = dict(status="running", done=0, total=len(FREQS), started=time.time())
     threading.Thread(target=run_live, args=(job_id, req), daemon=True).start()
@@ -231,4 +233,4 @@ app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 
 if __name__ == "__main__":
     torch.set_num_threads(2)
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host="127.0.0.1", port=8000)
