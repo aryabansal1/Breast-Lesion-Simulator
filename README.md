@@ -133,6 +133,21 @@ python scripts/train_lesion_net.py configs/nn_v1.yaml --synthetic --quick -o out
 Each run writes held-out test metrics per split, per-epoch training/validation loss (`training_history.csv`,
 `loss_curves.png`), noise sweeps, effect strata and checkpoints.
 
+## Interactive demo (web app)
+
+```bash
+pip install -e ".[nn,demo]"
+python webapp/server.py        # then open http://localhost:8000
+```
+
+Pick a breast composition, toggle the lesion and set its shape, tissue type, clock position and depth, then press
+**Run simulator** to see the 4-electrode readings. Options on the `bioimpedance_v1` sweep grid load instantly from the
+dataset; anything else (custom size, other positions or depths) runs the finite-element model live (about 10 s for
+dense breasts, 1-3 min for fatty). The **Lesion detector** panel sends the left/right readings (your simulation vs.
+the same breast without a lesion, or an uploaded CSV with `side,frequency_hz,measurement_id,z_re_ohm,z_im_ohm`) to the
+trained `PairDiffNet` ensemble in `webapp/model/model.pt` and shows the lesion probability. Simulation only; not for
+clinical use.
+
 ## Repository layout
 
 ```
